@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      allowedOrigins: [], // Adjust as needed for production
+    },
+  },
 };
 
 export default nextConfig;

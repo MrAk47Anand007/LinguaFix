@@ -12,7 +12,9 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from '@/component
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, Wand2 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2, Wand2, Terminal } from 'lucide-react';
+import Link from 'next/link';
 
 const formSchema = z.object({
   sentence: z.string().trim().min(3, {
@@ -30,6 +32,7 @@ type CorrectionResult = {
 export default function GrammarCorrector() {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<CorrectionResult | null>(null);
+  const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -42,15 +45,20 @@ export default function GrammarCorrector() {
   const onSubmit = async (data: FormValues) => {
     setIsLoading(true);
     setResult(null);
+    setApiKeyError(null);
 
     const response = await correctSentenceAction(data.sentence);
 
     if (response.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Oops!',
-        description: response.error,
-      });
+       if (response.error.includes('API key')) {
+        setApiKeyError(response.error);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Oops!',
+          description: response.error,
+        });
+      }
     } else if (response.data) {
       setResult(response.data);
     }
@@ -60,6 +68,19 @@ export default function GrammarCorrector() {
 
   return (
     <div className="space-y-8">
+      {apiKeyError && (
+        <Alert variant="destructive">
+          <Terminal className="h-4 w-4" />
+          <AlertTitle>Action Required</AlertTitle>
+          <AlertDescription>
+            {apiKeyError}{' '}
+            <Link href="/settings" className="font-bold underline">
+              Go to Settings
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField
@@ -78,7 +99,7 @@ export default function GrammarCorrector() {
               </FormItem>
             )}
           />
-          <Button type="submit" disabled={isLoading} className="w-full text-lg py-6">
+          <Button type="submit" disabled={isLoading || !!apiKeyError} className="w-full text-lg py-6">
             {isLoading ? (
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             ) : (
